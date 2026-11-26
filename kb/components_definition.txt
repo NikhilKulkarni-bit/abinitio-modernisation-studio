@@ -1,0 +1,1065 @@
+Continuous components
+The continuous components let you create graphs that produce usable output while the graph runs continuously. For more information on continuous graphs, components, and the principles underlying continuous graphs, see the “Continuous>Flows Guide” or the following Ab Initio online training courses:
+
+GD291: Continuous>Flows: Introduction
+
+GD292: Continuous>Flows: Fundamentals
+
+GD293: Continuous>Flows: Recovery and Optimization
+
+For help with courses, see Getting Started with Ab Initio Online Training.
+
+The continuous components are as follows:
+
+BATCH SUBSCRIBE reads continuously formatted data from files or Ab Initio queues and writes the data into a noncontinuous graph.
+
+CONTINUOUS JOIN WITH DB joins records from the flow or flows connected to its input port with records read directly from a database, and outputs new records containing data based on, or calculated from, the joined records.
+
+CONTINUOUS JOIN WITH MONGO joins records from the flow or flows connected to its in port in a continuous graph with records read directly from a Mongo collection, and outputs new records containing data based on, or calculated from, the joined records.
+
+CONTINUOUS MULTI UPDATE TABLE executes UPDATE, INSERT, MERGE, and DELETE statements in embedded SQL format (or a stored procedure) to modify one or more tables in a database, and writes status information to the log port.
+
+CONTINUOUS ROLLUP generates records that summarize groups of records. Unlike ROLLUP, CONTINUOUS ROLLUP must always execute in memory. In addition, CONTINUOUS ROLLUP can maintain state from one checkpoint to another checkpoint.
+
+CONTINUOUS SCAN generates an output record for each input record, which consists of a running cumulative summary for the group to which the input record belongs, up to and including the current record.
+
+CONTINUOUS SEQUENCER ensures a sequenced flow of data in a continuous graph, an effect similar to using phases and phase breaks in a noncontinuous graph.
+
+CONTINUOUS UPDATE MONGO modifies or inserts documents in a collection in a Mongo database in a continuous graph and writes status information to its log port.
+
+CONTINUOUS UPDATE TABLE modifies database tables by executing embedded SQL UPDATE, INSERT, MERGE, or DELETE statements.
+
+FLUENT BIT SUBSCRIBE reads msgpack formatted data from Fluent Bit via a TCP network connection.
+
+MULTIPUBLISH writes data from its in port to one or more Ab Initio queues. Unlike with the PUBLISH component, many instances of the MULTIPUBLISH component can write to the same queue at the same time.
+
+PUBLISH writes data from its in port to a file, a sequence of files with an attached generation number, an Ab Initio queue, or rotating set of files whose contents are not rolled back in the event of a failure.
+
+PUBLISH MULTIPLE FILES reads input records, derives a local filename from each one, and writes each input record to the designated locally accessible file (optionally passing records through a transform function).
+
+SUBSCRIBE reads data from an Ab Initio queue, a file, or a sequence of files into a continuous graph, and allows you to control the generation of checkpoints and computepoints.
+
+UNIVERSAL ADAPTER allows a user-provided external program that obeys a simple protocol to act as an Ab Initio component. UNIVERSAL ADAPTER and the external program form a pair, communicating via a simple messaging protocol.
+
+UNIVERSAL PUBLISH writes data from a continuous graph to any destination. UNIVERSAL PUBLISH interacts with the destination by means of a user-provided external program.
+
+UNIVERSAL SUBSCRIBE writes data from a publisher-like source into a continuous graph. UNIVERSAL SUBSCRIBE interacts with the source by means of a user-provided external program.
+
+Advanced
+The advanced folder contains a set of advanced components used for load-balancing transactional graphs and other specific applications. Use these components only in consultation with Ab Initio Support:
+
+GATHER TRANSACTIONS gathers transactions on multiple flow partitions into a single flow and allows faster‑processing transactions to pass ahead of slower‑processing transactions.
+
+GATHER TRANSACTIONS FROM POOL gathers transactions on multiple flow partitions into a single fan-in flow and signals when its corresponding PARTITION TRANSACTIONS TO POOL should send another transaction on a flow.
+
+MATCH SORTED combines multiple flows of records with matching keys and performs transform operations on them.
+
+PARTITION TRANSACTIONS BY EXPRESSION distributes transactions to its output flow partitions according to a specified DML expression.
+
+PARTITION TRANSACTIONS TO POOL distributes transactions to its output flow partitions according to signals from a corresponding GATHER TRANSACTIONS FROM POOL component.
+
+RECYCLE QUEUE recycles records from one unit of work to another.
+
+TRANSACTIONAL FILTER filters computepoints from a continuous graph, such that only the data records and the checkpoints emerge from the out port.
+
+Database components
+The database components provide an interface between graphs and the major databases, such as DB2 and Teradata. These components perform tasks such as loading and unloading records, clearing and updating database tables, and executing SQL statements. They are divided into two categories:
+
+General-purpose database components — Useful for interacting with a variety of databases
+
+Database-specific components — Provided for interacting with specific databases
+
+General-purpose database components
+Each database component has a set of parameters, accessible in the component’s Properties dialog, that control its behavior. The set of parameters offered for most database components changes, depending on certain other values:
+
+The DBMS to which the component connects (that is, the database specified by the dbms field in the component’s database configuration file)
+
+Secondarily, but only in some cases, the value specified in the component’s dbms_interface parameter
+
+For example, if you set up an OUTPUT TABLE component with a configuration file that specifies teradata as its dbms, the component has many more parameters than an OUTPUT TABLE set up for a dbms of, say, db2uss. Also, the parameter set changes yet again if you go on to specify a ter_interface (Teradata interface) of Multiload instead of Tpump. Similar variations can be seen with other combinations of database component and DBMS.
+
+The parameter tables in the individual sections for the components give listings of:
+
+The nondatabase-specific parameters (that is, the set of parameters that are always available for the component, no matter which DBMS is specified in the configuration file)
+
+The database-specific parameters in separate tables, one for each supported DBMS
+
+For simple examples of how to use the database components, see “Database examples sandbox” in the Co>Operating System Database Package Guide and Reference.
+
+The database components are as follows:
+
+BEGIN TRANSACTION marks the start of a transaction group.
+
+CALL STORED PROCEDURE calls a stored procedure that returns multiple result sets, subject to certain restrictions. The stored procedure can also take parameters.
+
+END TRANSACTION marks the end of a transaction group. It buffers records until the transaction commits or aborts.
+
+INPUT TABLE unloads records from a database into a graph, allowing you to specify as the source either a database table or a SQL statement (or, with Cassandra, a CQL statement) that selects records from one or more tables.
+
+JOIN WITH DB joins records from the flow or flows connected to its in port with records read directly from a database, and outputs new records containing data based on, or calculated from, the joined records.
+
+MULTI UPDATE TABLE executes UPDATE, INSERT, MERGE, and DELETE statements in embedded SQL format (or a stored procedure) to modify one or more tables in a database, and writes status information to the log port. When operating with Cassandra, MULTI UPDATE TABLE executes CQL statements.
+
+OUTPUT TABLE loads records from a graph into a database, letting you specify the destination either directly as a single database table, or through a SQL statement (or, with Cassandra, a CQL statement) that inserts records into one or more tables.
+
+RUN SQL executes SQL statements (or, if it is running against a Cassandra database, CQL statements) which it reads either from its in port or a file.
+
+TRUNCATE TABLE deletes all rows in a database table, and writes confirmation messages to the log port.
+
+UPDATE TABLE executes UPDATE, INSERT, MERGE, and DELETE statements in embedded SQL format (or a stored procedure) to modify a table in a database, and writes status information to the log port.
+
+Database-specific components
+The following specialized components apply to particular databases.
+
+CDC
+The CDC components provide an interface between Co>Operating System graphs and change data capture software in various databases:
+
+CDC GOLDENGATE acts as a bridge from Oracle GoldenGate change data capture software to Co>Operating System graphs. The component allows you to build complex processing logic based on a stream of change records collected from an operational database.
+
+DB2
+The DB2 components provide an interface between Co>Operating System graphs and DB2 databases:
+
+PARTITION BY DB2EEE partitions data using the DB2 EEE partitioning algorithm.
+
+Document Store
+The Document Store components provide an interface between Co>Operating System graphs and supported document stores:
+
+INPUT DOC STORE reads documents or items from tables in Amazon DynamoDB, and writes them to its out port.
+
+UPDATE DOC STORE modifies or inserts documents or items in tables in Amazon DynamoDB.
+
+HBase
+The HBase components provide an interface between Co>Operating System graphs and HBase databases:
+
+JOIN WITH HBASE joins records from the flow or flows connected to its in port with records read directly from an HBase table, and outputs new records containing data based on, or calculated from, the joined records.
+
+UPDATE HBASE modifies or inserts rows into a table in an HBase database and writes status information to its log port.
+
+IMS
+The IMS components provide an interface between Co>Operating System graphs and IMS databases:
+
+JOIN WITH IMS joins records from the flow or flows connected to its in port with segments read from an IMS database, and it outputs new records containing data based on, or calculated from, the joined records.
+
+JOIN WITH IMS SEGMENTS joins records from the flow or flows connected to its in port with segments read from an IMS database and outputs new records containing data based on, or calculated from, the joined records. Unlike the JOIN WITH IMS component, JOIN WITH IMS SEGMENTS unloads child segments of the selected target segment.
+
+Key Value Store
+The Key Value Store components provide an interface between Co>Operating System graphs and key-value stores such as Redis and Memcached:
+
+JOIN WITH KEY-VALUE STORE is used to query a key-value store (Redis or Memcached) for every input record, joining records from the flow connected to its in port with records read directly from the key-value store.
+
+UPDATE KEY-VALUE STORE executes store-specific operations to modify data in a key-value store (Redis or Memcached) and writes status information to its log port.
+
+Kudu
+The Kudu components provide an interface between Co>Operating System graphs and Kudu databases:
+
+UPDATE KUDU DB inserts, updates, upserts or deletes records in a Kudu database.
+
+Mongo
+The Mongo components provide an interface between Co>Operating System graphs and Mongo databases:
+
+INPUT MONGO reads documents from a Mongo database collection and writes them via its out port into a graph.
+
+JOIN WITH MONGO joins records from the flow or flows connected to its in port with records read directly from a Mongo collection, and outputs new records containing data based on, or calculated from, the joined records.
+
+TRUNCATE MONGO deletes all documents in a Mongo collection, and writes confirmation messages to its log port.
+
+UPDATE MONGO modifies or inserts documents in a collection in a Mongo database and writes status information to its log port.
+
+Teradata
+The Teradata components provide an interface between Co>Operating System graphs and Teradata databases:
+
+TERADATA DELETE ROWS is an enhanced interface to the Teradata MultiLoad utility DELETE Task for deleting rows in a Teradata table.
+
+TERADATA STORE DATA modifies one or more Teradata database tables (up to a maximum of five tables) using records from the graph. It provides access to the multi-table, multi-DML-statement capability of the Teradata MultiLoad and TPump load utilities.
+
+Dataset components
+The dataset components represent data records or processes acting upon records:
+
+BLOCK-COMPRESSED LOOKUP TEMPLATE defines a record format and key for dynamically loaded indexed compressed flat files (ICFFs).
+
+INPUT FILE represents records read as input to a graph from one or more serial files, a multifile, files in HDFS, data in cloud object storage, or files in MVS.
+
+INPUT TABLE unloads records from a database into a graph, allowing you to specify as the source either a database table or a SQL statement (or, with Cassandra, a CQL statement) that selects records from one or more tables.
+
+INTERMEDIATE FILE represents one or more serial files (or a multifile) of intermediate results that a graph writes.
+
+LOOKUP FILE represents a serial file, multifile, file in HDFS, or file in cloud object storage. Records should be small enough to be held in main memory, letting a transform function retrieve records much more quickly than it could if they were stored on disk.
+
+LOOKUP TEMPLATE defines a record format and key for files used in dynamic lookup operations.
+
+OUTPUT FILE represents records written as output from a graph into one or more serial files, a multifile, files in HDFS, data in cloud object storage, or files in MVS.
+
+OUTPUT TABLE loads records from a graph into a database, letting you specify the destination either directly as a single database table, or through a SQL statement (or, with Cassandra, a CQL statement) that inserts records into one or more tables.
+
+READ INPUT FILE BLOCKS reads an input file as a single length-prefixed record or series of length-prefixed blocks.
+
+READ INPUT FILE SLICES divides a serial file into the same number of slices (partitions) as the subgraph’s layout depth.
+
+READ MULTIPLE FILES reads records from any number of different serial files and multifiles.
+
+READ PARALLEL reads data in parallel from a Hadoop Distributed Filesystem (HDFS), cloud storage platform, or local filesystem by splitting files into blocks.
+
+READ SHARED improves performance when multiple graphs (as opposed to multiple components in the same graph) are reading the same very large file.
+
+WRITE MULTIPLE FILES writes serial files or multifiles.
+
+Amazon Web Services
+The Amazon Web Services components interact with various Amazon Web Services (AWS).
+
+Amazon S3
+The Amazon S3 components read and write data to Amazon AWS Simple Storage Service (Amazon S3):
+
+BATCH S3 SUBSCRIBE reads data from Amazon Simple Storage Service (Amazon S3) into a batch graph.
+
+S3 PUBLISH writes records from a continuous or batch graph to Amazon Simple Storage Service (Amazon S3).
+
+S3 SUBSCRIBE reads data from Amazon Simple Storage Service (Amazon S3) into a continuous graph and allows you to control the generation of checkpoints and computepoints.
+
+S3 Utilities, which include:
+
+S3 ABORT MULTIPART UPLOAD aborts a specified multipart upload to Amazon Simple Storage Service (S3).
+
+S3 COPY OBJECT copies an object that is in a bucket in Amazon Simple Storage Service (Amazon S3).
+
+S3 CREATE BUCKET creates buckets (folders) in Amazon Simple Storage Service (Amazon S3), into which you can upload objects (files).
+
+S3 DELETE BUCKET deletes buckets (folders) from Amazon Simple Storage Service (Amazon S3).
+
+S3 DELETE BUCKET TAGS deletes all the tags (name-value pairs) from buckets (folders) in Amazon Simple Storage Service (Amazon S3).
+
+S3 DELETE OBJECT TAGS deletes all the tags (name-value pairs) from objects (files) in Amazon Simple Storage Service (Amazon S3).
+
+S3 DELETE OBJECTS deletes objects (files) from buckets (folders) in Amazon Simple Storage Service (Amazon S3).
+
+S3 DELETE VERSION deletes versions of objects (files) from buckets (folders) in Amazon Simple Storage Service (Amazon S3).
+
+S3 GET BUCKET ACL retrieves the access control list (ACL) defined for a bucket in Amazon Simple Storage Service (Amazon S3).
+
+S3 GET BUCKET VERSIONING retrieves the versioning state of buckets (folders) in Amazon Simple Storage Service (Amazon S3).
+
+S3 GET OBJECT ACL retrieves the access control list (ACL) defined for an object in Amazon Simple Storage Service (Amazon S3).
+
+S3 GET OBJECT METADATA retrieves the metadata for an object in Amazon Simple Storage Service (Amazon S3).
+
+S3 LIST BUCKET TAGS lists the tags (name-value pairs) on buckets (folders) in Amazon Simple Storage Service (Amazon S3).
+
+S3 LIST BUCKETS lists all the buckets (folders) available to your Amazon account in all regions of Amazon Simple Storage Service (Amazon S3).
+
+S3 LIST MULTIPART UPLOADS lists all the multipart uploads pending in a bucket in Amazon Simple Storage Service (S3).
+
+S3 LIST OBJECTS lists objects (files) within buckets (folders) in Amazon Simple Storage Service (Amazon S3).
+
+S3 LIST VERSIONS lists versions of objects (files) within buckets (folders) in Amazon Simple Storage Service (Amazon S3).
+
+S3 SET BUCKET CANNED ACL adds a predefined set of grantees and permissions, known as a canned access control list (canned ACL), to a bucket in Amazon S3.
+
+S3 SET BUCKET TAGS sets the tags (name-value pairs) on buckets (folders) in Amazon Simple Storage Service (Amazon S3).
+
+S3 SET BUCKET VERSIONING enables or suspends versioning on buckets (folders) in Amazon Simple Storage Service (Amazon S3).
+
+S3 SET BUCKET CANNED ACL adds a predefined set of grantees and permissions, known as a canned access control list (canned ACL), to a bucket in Amazon S3.
+
+S3 SET OBJECT TAGS sets the tags (name-value pairs) on objects (files) in Amazon Simple Storage Service (Amazon S3).
+
+Amazon SQS
+The Amazon SQS components read and write data to Amazon SQS (Simple Queue Service) standard and FIFO queues:
+
+SQS PUBLISH writes data from a batch or continuous graph to an Amazon Simple Queue Service (SQS) queue.
+
+SQS SUBSCRIBE reads data from an Amazon Simple Queue Service (SQS) queue into a continuous graph.
+
+BATCH SQS SUBSCRIBE reads data from an Amazon Simple Queue Service (SQS) queue into a batch graph.
+
+Amazon Kinesis
+The Amazon Kinesis components read and write data to Amazon Kinesis data streams:
+
+KINESIS PUBLISH records from a continuous or batch graph to an Amazon Kinesis data stream.
+
+KINESIS SUBSCRIBE writes records from an Amazon Kinesis data stream to a continuous graph.
+
+BATCH KINESIS SUBSCRIBE writes records from an Amazon Kinesis data stream to a batch graph.
+
+Azure
+The Azure components interact with Azure Cloud Computing services.
+
+Blob Storage Utilities
+The Blob Storage Utilities components interact with Azure Blob Storage containers and blobs:
+
+AZURE BLOB STORAGE CREATE CONTAINER creates a new Azure Blob Storage container.
+
+AZURE BLOB STORAGE DELETE BLOB deletes an Azure Blob Storage blob from a specified container.
+
+AZURE BLOB STORAGE DELETE CONTAINER deletes a specified Azure Blob Storage container.
+
+AZURE BLOB STORAGE LIST BLOBS lists blobs within containers in Azure Blob Storage.
+
+AZURE BLOB STORAGE LIST CONTAINERS lists containers in Azure Blob Storage.
+
+Catalog
+The Catalog graph interfaces interact with datasets in Data Catalog Services:
+
+READ CATALOG DATASET reads data from a dataset in a Data Catalog Services instance.
+
+READ CATALOG DATASET V2 reads data from a dataset in a Data Catalog Services instance by generating a dynamic subgraph just-in-time.
+
+WRITE CATALOG DATASET writes data to a dataset in a Data Catalog Services instance.
+
+WRITE CATALOG DATASET V2 writes data to a dataset in a Data Catalog Services instance by generating a dynamic subgraph just-in-time.
+
+File Utilities
+The File Utilities components perform various tasks relating to files on disk:
+
+DELETE FILES deletes files located on a local operating system.
+
+LIST FILES outputs a list of every file in selected directories and their subdirectories.
+
+RENAME FILES renames serial files and multifiles.
+
+SET PERMISSIONS ON FILES changes the file permissions on specified files that are located on a local filesystem.
+
+TOUCH FILES creates empty serial files or updates the timestamp of existing files on a local operating system.
+
+Google Cloud
+This folder contains components that interact with Google Cloud services.
+
+PubSub
+This folder contains components that exchange data with Google Cloud Pub/Sub topics.
+
+BATCH GOOGLE PUBSUB SUBSCRIBE reads data from a Google Cloud Pub/Sub topic into a batch graph.
+
+GOOGLE PUBSUB PUBLISH writes data from its in port to a Google Cloud Pub/Sub topic.
+
+GOOGLE PUBSUB SUBSCRIBE reads data from a Google Cloud Pub/Sub topic into a continuous graph and allows you to control the generation of checkpoints and computepoints.
+
+Utilities
+This folder contains components that interact with Google Cloud Storage.
+
+GOOGLE CLOUD STORAGE CREATE BUCKET creates a new Google Cloud Storage bucket.
+
+GOOGLE CLOUD STORAGE DELETE BUCKET deletes an existing Google Cloud Storage bucket.
+
+GOOGLE CLOUD STORAGE DELETE OBJECTS deletes a specified set of objects from a Google Cloud Storage bucket.
+
+GOOGLE CLOUD STORAGE LIST BUCKETS lists a specified set of Google Cloud Storage buckets.
+
+GOOGLE CLOUD STORAGE LIST OBJECTS lists objects within Google Cloud Storage buckets.
+
+Hadoop
+This folder contains components that access Hadoop applications.
+
+READ HDFS reads data from a Hadoop distributed filesystem (HDFS) in parallel, on any number of data nodes.
+
+READ HIVE TABLE connects to Hive and reads data from the specified Hive table.
+
+WRITE HDFS writes data to a Hadoop Distributed File System (HDFS) in parallel, locally on any number of data nodes.
+
+WRITE HIVE TABLE writes data in a Hive table format.
+
+For information and advice about using the various Hadoop components, see “Co>Operating System® Hadoop Integration Guide”.
+
+Internal
+This folder contains the following component, which is not recommended for general use in graphs:
+
+READ SLICES partitions a serial input flow into the same number of slices (partitions) as the component layout depth. Typically you should use READ INPUT FILE SLICES instead.
+
+JMS
+The JMS components allow a graph to exchange data with a Java Message Service (JMS) queue or topic. They run only on Java2 Version 1.6 or later.
+
+BATCH JMS PUBLISH writes data from its in port to a Java Message Service (JMS) queue or topic.
+
+BATCH JMS SUBSCRIBE reads data from a Java Message Service (JMS) queue or topic into a batch graph, thus allowing batch connectivity with JMS.
+
+CALL JMS SERVICE reads records from its in port, constructs JMS request messages from them, and publishes the messages to a JMS request queue. Then it waits for matching replies from a JMS response queue, constructs output records, and writes them to its out port.
+
+JMS PUBLISH writes data from its in port to a Java Message Service (JMS) queue or topic.
+
+JMS SUBSCRIBE reads data from a Java Message Service (JMS) queue or topic into a continuous graph, and allows you to control the generation of checkpoints and computepoints.
+
+Kafka
+This folder contains components that exchange data with an Apache Kafka topic.
+
+BATCH KAFKA SUBSCRIBE reads data from an Apache Kafka topic into a batch graph, thus allowing batch connectivity with Kafka.
+
+KAFKA PUBLISH writes data from its in port to an Apache Kafka topic.
+
+KAFKA SUBSCRIBE reads data from an Apache Kafka topic into a continuous graph and allows you to control the generation of checkpoints and computepoints.
+
+Lookup Utilities
+This folder contains components that access lookup files:
+
+COMPUTE MULTIPLE BLOCK-COMPRESSED LOOKUPS writes data in compressed indexed blocks to its out port.
+
+CONSOLIDATE BLOCK-COMPRESSED INDEX consolidates the many index generations contained in an ICFF index file.
+
+JOIN WITH ICFF joins input records with records from direct-addressed block-compressed lookup operations.
+
+MERGE BLOCK-COMPRESSED DATA reads the multiple generations of concatenated block-compressed lookup data, based on a specified key, from an indexed compressed flat file (ICFF).
+
+MERGE MULTIPLE BLOCK-COMPRESSED DATA reads block-compressed input data, based on a specified key, from an arbitrary number of indexed compressed flat files (ICFFs).
+
+READ BLOCK-COMPRESSED DATA reads concatenated block-compressed data files, and outputs records in the same order in which they appear at the component’s input.
+
+READ MULTIPLE BLOCK-COMPRESSED DATA reads block-compressed input data, based on a specified key, from multiple indexed compressed flat files (ICFFs).
+
+WRITE BLOCK-COMPRESSED LOOKUP writes data in compressed indexed blocks to a lookup file.
+
+WRITE LOOKUP accepts input records and creates a single, non-compressed lookup file for use in a graph.
+
+WRITE MULTIPLE BLOCK-COMPRESSED LOOKUPS writes data in compressed indexed blocks to multiple lookup files.
+
+WRITE MULTIPLE LOOKUPS reads input records and derives local filenames for lookup data files and lookup index files.
+
+MQ
+This folder contains components that access IBM MQ queues:
+
+BATCH MQ SUBSCRIBE reads data from an IBM MQ (formerly called WebSphere MQ) queue into a batch graph, thus allowing batch connectivity with MQ.
+
+CALL MQ SERVICE sends requests to an external server through an IBM MQ (formerly called WebSphere MQ) request queue, and receives response records through an IBM MQ reply queue.
+
+MQ PUBLISH writes data from its in port to an IBM MQ (formerly called WebSphere MQ) queue or topic.
+
+MQ SUBSCRIBE reads data from an IBM MQ (formerly called WebSphere MQ) queue into a continuous graph, and allows you to control the generation of computepoints and checkpoints.
+
+MSMQ
+This folder contains components that send messages to and read messages from message queues managed by Microsoft Message Queuing:
+
+MSMQ PUBLISH messages from its in port to a Microsoft Message Queuing (MSMQ) queue.
+
+MSMQ SUBSCRIBE reads messages from a Microsoft Message Queuing (MSMQ) queue.
+
+MVS
+The MVS dataset components perform as follows:
+
+MVS INPUT FILE represents an MVS dataset used as input.
+
+MVS INTERMEDIATE FILE represents an MVS dataset used as both input and output.
+
+MVS LOOKUP FILE represents one or more serial files or a multifile of records small enough to be held in main memory and used for lookups.
+
+MVS OUTPUT FILE represents an MVS dataset used for output.
+
+VSAM LOOKUP looks up, updates, inserts, or deletes records in a VSAM dataset.
+
+OTF
+This folder contains components that interact with data in open table formats (OTF). In OTF, the data is separated from the access layer and is commonly stored in cloud object storage or HDFS.
+
+Delta
+The Delta components operate on Delta tables (also known as Delta Lake tables):
+
+READ DELTA TABLE reads records from a Delta table.
+
+WRITE DELTA TABLE writes records to a Delta table.
+
+Hudi
+The Hudi components operate on Apache Hudi tables:
+
+READ HUDI TABLE reads records from a Hudi table.
+
+Iceberg
+The Iceberg components operate on Apache Iceberg tables:
+
+DELETE FROM ICEBERG TABLE deletes records from an Iceberg table with positional deletes.
+
+READ ICEBERG TABLE reads records from an Iceberg table.
+
+UPDATE ICEBERG TABLE BY EXPRESSION applies a transform to the records (or a filtered subset of the records) in an Iceberg table.
+
+UPSERT ICEBERG TABLE joins an incoming data stream with an Iceberg table in order to upsert records in the table. Upserting is an operation that combines updating matched records and inserting unmatched ones that are not present in the table.
+
+WRITE ICEBERG TABLE inserts new records into an Iceberg table. This component cannot update or delete records.
+
+Pulsar
+This folder contains components that allow you to publish or subscribe to an Apache Pulsar topic, as follows:
+
+BATCH PULSAR SUBSCRIBE reads data from an Apache Pulsar topic into a batch graph.
+
+PULSAR PUBLISH writes data from its in port to an Apache Pulsar topic.
+
+PULSAR SUBSCRIBE reads data from an Apache Pulsar topic into a continuous graph.
+
+RabbitMQ
+This folder contains components that allow you to publish or subscribe to a RabbitMQ message broker, as follows:
+
+BATCH RABBITMQ SUBSCRIBE reads message data from a RabbitMQ broker and writes records to the out port.
+
+RABBITMQ PUBLISH writes messages from its in port to a RabbitMQ exchange, for distribution to one or more RabbitMQ queues.
+
+RABBITMQ SUBSCRIBE reads messages from a RabbitMQ queue into a continuous graph and writes records to the out port.
+
+Interchange components
+The interchange components are used to exchange data with external applications, such as Microsoft Excel, LDAP, SAP, and so forth:
+
+Excel
+READ EXCEL FLOW allows batch or continuous graphs to read multiple Microsoft Excel workbooks into a graph and creates an output record for each row in the Excel files.
+
+READ EXCEL SPREADSHEET reads a Microsoft Excel spreadsheet into a graph and creates an output record for each row in the spreadsheet.
+
+WRITE EXCEL FLOW generates Excel data from input data, allowing a batch or continuous graph to create multiple Excel workbooks.
+
+WRITE EXCEL SPREADSHEET writes output records from a graph into a Microsoft Excel spreadsheet file.
+
+GTP
+GTP PUBLISH writes data from its in port to a GTP (GPRS Tunneling Protocol) server.
+
+LDAP
+JOIN WITH LDAP takes the input record and transforms it into an LDAP filter. It then contacts the LDAP server, issues the filter, transforms the results and passes this to its out port.
+
+LDAP PUBLISHER continuously creates, modifies, renames, or deletes LDAP entries according to the instructions it receives in the records on its input port.
+
+LDAP READER connects to an LDAP database, searches for entries corresponding to a specified search filter, generates a DML record format from an LDAP object class definition, and writes records matching the search specifications to the out port.
+
+LDAP WRITER logs in to the Lightweight Directory Access Protocol (LDAP) server machine and creates, modifies, renames, and deletes LDAP entries that reside there.
+
+SAP
+CALL BAPI calls an SAP BAPI (that is, a method on a BAPI object) once for each input record.
+
+CALL RFC invokes an SAP RFC once for each input record.
+
+CREATE RAW IDOC converts each DML input record into a flattened version of an IDoc. Each flattened IDoc representation contains one control record and several data records.
+
+IDOC PUBLISH writes IDocs to SAP by means of the connection parameters specified in the Ab Initio SAP configuration file.
+
+IDOC SUBSCRIBE reads IDocs from SAP by means of the connection parameters specified in the Ab Initio SAP configuration file.
+
+JOIN WITH SAP TABLE joins the input records with an SAP ABAP table.
+
+LOAD TO SAP loads data into a BW DataSource or InfoSource to fulfill a Staging BAPI load request.
+
+ODP EXTRACTOR uses Remote Function Calls (RFCs) to extract data from SAP Enterprise Resource Planning (ERP) and SAP Business Warehouse (BW) software, via the SAP ODP V2.0 interface.
+
+OPEN HUB UNLOAD reads data from an SAP Business Intelligence (BI) Open Hub destination to fulfill an extraction request.
+
+PARSE RAW IDOC converts an IDoc into a DML-formatted record.
+
+READ SAP TABLE reads a SAP ABAP table.
+
+SUBSCRIBE TO RFC is for Ab Initio internal use only. (Contact Ab Initio Support if you need assistance with this component.)
+
+SUBSCRIBE TO SAP EXTRACTOR allows you to receive data from SAP data sources.
+
+SAS
+RUN SAS PROGRAM allows you to wrap SAS code in a Co>Operating System component.
+
+SAS INPUT DATASET represents data records read from a SAS dataset into a graph.
+
+SAS LOG saves on disk the log data generated by a SAS component.
+
+SAS OUTPUT DATASET represents data records written as output from a graph to a SAS dataset.
+
+SAS UPDATE updates a SAS record (specified by a key) when the corresponding record exists in the table, and optionally inserts a new record into the SAS dataset if it does not exist.
+
+Salesforce
+DESCRIBE SALESFORCE OBJECTS uses the Salesforce function describeSObjects to retrieve the metadata for a Salesforce object.
+
+GET CHANGED SALESFORCE OBJECTS gets a list of objects for a specific Salesforce object type that have been changed or deleted within a given time span.
+
+GET SALESFORCE INFO obtains information about the Salesforce user, or obtains a timestamp from the Salesforce server.
+
+JOIN WITH SALESFORCE OBJECTS uses a Salesforce query function to retrieve a Salesforce object, joins the object with the input record, and then creates output from the joined record.
+
+MAINTAIN SALESFORCE RECYCLE BIN executes the Salesforce functions delete, undelete, and emptyRecycleBin.
+
+MERGE SALESFORCE OBJECTS merges several Salesforce objects into a single Salesforce object.
+
+QUERY SALESFORCE OBJECTS uses the Salesforce query function to retrieve data from a Salesforce object.
+
+RESET SALESFORCE PASSWORDS uses the Salesforce resetPassword function to reset the password of the user specified by each input record.
+
+RETRIEVE SALESFORCE OBJECTS executes the Salesforce retrieve function to retrieve objects from Salesforce.
+
+WRITE SALESFORCE OBJECTS creates objects in Salesforce. It executes the Salesforce create, update, and upsert functions.
+
+Siebel
+LOAD SIEBEL loads data into a Siebel database in parallel. It uses the standard Enterprise Integration Manager (EIM) interface to the Siebel database.
+
+RUN SIEBEL EIM and SIEBEL AUDIT are for Ab Initio internal use only. (Contact Ab Initio Support if you need assistance with these components.)
+
+Trillium
+The components in this folder provide an interface to a number of TS Quality batch applications. For more information, see the 
+
+Internet components
+The internet components use various protocols to communicate with or transfer data to external servers or applications. Supported protocols include FTP, HTTP, mail, RPC, SFTP, TCP, and UDP. Components that support web services are also included here.
+
+FTP
+The FTP (File Transfer Protocol) components transfer data, as follows:
+
+FTP FROM transfers a single file of records from a computer not running the Co>Operating System to a computer running the Co>Operating System.
+
+FTP MULTIPLE FROM transfers multiple files of records from a computer not running the Co>Operating System to a computer running the Co>Operating System.
+
+FTP MULTIPLE TO transfers multiple files to a computer not running the Co>Operating System from a computer running the Co>Operating System.
+
+FTP TO transfers a single file of records to a computer not running the Co>Operating System from a computer running the Co>Operating System.
+
+HTTP
+The HTTP components transfer data over the internet:
+
+HTTP PUBLISH receives records from the HTTP SUBSCRIBE component and publishes them to clients such as external programs or Ab Initio graphs.
+
+HTTP SUBSCRIBE receives records via HTTP connections from external programs or Ab Initio graphs containing client components (such as CALL WEB SERVICE), and writes these records into the graph.
+
+Mail
+The mail components access Simple Mail Transfer Protocol (SMTP) servers and send email from an Ab Initio graph:
+
+SEND MAIL reads an input record containing email address and body information and creates an output email to send from a graph.
+
+SEND MESSAGE provides the best way to send a single email message with attachments from a graph to a list of recipients.
+
+SEND MULTIPLE MESSAGES provides the best way to send multiple email messages with attachments from a graph to a list of recipients.
+
+SMTP SUBSCRIBE is used to read mail records from an SMTP (simple mail transfer protocol) connection from an external program or Ab Initio graph and writes these records into a graph.
+
+RPC
+The RPC components allow graph-to-graph communication via remote procedure calls:
+
+CALL AB INITIO RPC calls a web service provider graph directly, without connecting to an intermediary application.
+
+RPC PUBLISH takes records received in a continuous graph by RPC SUBSCRIBE and writes them to a client graph via synchronous Remote Procedure Calls (RPCs).
+
+RPC SUBSCRIBE receives records via synchronous Remote Procedure Calls (RPCs) from an Ab Initio graph and writes these records into a continuous graph to be consumed by RPC PUBLISH.
+
+SFTP
+The SFTP (Secure File Transfer Protocol) components transfer data over an encrypted SSH connection:
+
+SFTP FROM transfers files of records from a remote computer to a local computer.
+
+SFTP TO transfers files of records from a local computer to a remote computer.
+
+SMPP
+The SMPP components send data between an Ab Initio graph and an external SMPP (short message peer-to-peer protocol) server.
+
+SMPP SUBSCRIBE receives records via an SMPP connection from an external program or Ab Initio graph and writes these records into a graph.
+
+SMPP TRANSMIT sends SMPP request records to an SMPP SMSC server and waits for the corresponding response from the server.
+
+TCP
+The TCP components communicate with external applications via TCP (transmission control protocol):
+
+CALL TCP sends request records over a TCP connection to a server and waits for the corresponding response from the server.
+
+TCP PUBLISH sends records from a graph to another client or server via a TCP network connection.
+
+TCP SUBSCRIBE receives records via a TCP connection from an external program or Ab Initio graph and writes these records into a graph.
+
+UDP
+The UDP components handle UDP datagrams:
+
+UDP PUBLISH publishes incoming records to another client or server via UDP (User Datagram Protocol).
+
+UDP SUBSCRIBE reads incoming messages, called datagrams, from a UDP service.
+
+Web services
+The web services components support the interaction of graphs with web services:
+
+CALL SOAP HTTP SERVICE UTF8 inputs request records in “SOAPy” DML, reformats them into XML SOAP requests, sends them to a web service, and reformats the response records back into SOAPy DML, sending them through its out port.
+
+CALL WEB SERVICE accesses web services and HTTP-based resources.
+
+DECODE WS-SECURITY is the counterpart to ENCODE WS-SECURITY. Use it in a service graph to process incoming WS-Security (Web Services Security) information.
+
+ENCODE WS-SECURITY inputs XML SOAP documents, which it transforms by adding WS-Security (Web Services Security) headers as specified, and outputs them.
+
+Metadata components
+The metadata components help you manage metadata. They are designed to be used with Ab Initio metadata applications or external modeling and reporting tools.
+
+Application Configuration
+This folder contains the following components for use with Express>It:
+
+APPLICATION CONFIGURATION LOADER allows you to automate the creation and loading of application configurations in Express>It.
+
+APPLICATION CONFIGURATION UNLOADER allows you to automate the opening of Express>It application configurations as a series of records for additional processing.
+
+BRE
+This folder contains the following components for use with rulesets:
+
+HIERARCHICAL MAPPING is a container for the subgraph generated by hierarchical rulesets that you develop Express>It.
+
+SANDBOX RULESET LOADER creates a sandbox ruleset from a DML record.
+
+SANDBOX RULESET UNLOADER writes information about sandbox rulesets as records in an output file.
+
+TRANSFORM RULESET can create an empty sandbox ruleset, add an input dataset, an output dataset, and lookup files to the ruleset, and create a DML record of the resulting ruleset.
+
+Data Profiler
+These components support data profiling:
+
+DATA PROFILER is a subgraph that profiles input data and calculates a variety of statistics about it, both for the entire dataset and for individual fields or columns.
+
+DATA PROFILER WITH VALIDATION profiles input data and integrates output from validation rulesets.
+
+UNLOAD EXTENDED PROFILES allows you to read complete profile objects — including related dataset setup and Profile Output information — into an Ab Initio graph.
+
+UNLOAD FIELD PROFILES allows you to read physical element profile (field profile) objects into an Ab Initio graph.
+
+UNLOAD PROFILES allows you to read Dataset Profile, Physical Element Profile, and Key Profile objects into an Ab Initio graph.
+
+EME
+The EME components transfer data into and out of the EME Technical Repository:
+
+REMOVE OBJECTS AND ANNOTATIONS deletes objects and annotation values from a repository.
+
+Internal
+These components are generally for use by Ab Initio consultants:
+
+COMPARE WITH EME is a reusable subgraph that compares a set of objects in an incoming stream with objects in the EME Technical Repository.
+
+COMPUTE REPORT ELEMENT DEPENDENCIES is a subgraph that computes upstream Physical Element dependencies for Report Elements.
+
+MOVE OBJECT IN EME is a subgraph (often connected to an output from a COMPARE WITH EME component) that moves objects from one location in a technical repository to another location in the same repository.
+
+UNLOAD DATAELEMENT is for use only by Ab Initio developers and Ab Initio consultants.
+
+Load
+The load components load various types of metadata into the EME Technical Repository:
+
+LOAD ANNOTATION VALUES attaches annotation values to objects in the EME Technical Repository and validates the annotation for the object to which it is to be attached.
+
+LOAD CATEGORY stores annotation values in the EME Technical Repository for objects that are members of a given category.
+
+LOAD FILE DATASET creates a file dataset in a repository and attaches its record format.
+
+LOAD MIMEOBJ creates a MIME object with the specified MIME type in a repository.
+
+LOAD TABLE DATASET creates a table dataset in a repository and attaches its record format.
+
+LOAD TYPE creates DML record objects in a repository.
+
+Unload
+The unload components extract metadata from the EME Technical Repository for use in graphs:
+
+AUDIT LOG reads the audit log from a repository into a graph.
+
+JOIN WITH EME searches for an object in the EME Technical Repository using either the object ID (OID) or the object’s repository path (rpath).
+
+UNLOAD CATEGORY unloads the annotation rules of all objects that are members of a given category.
+
+UNLOAD GRAPH DEPENDENCIES unloads the dependencies for a specified graph or dataset.
+
+UNLOAD GRAPH SUMMARY is for use only by Ab Initio developers and Ab Initio consultants.
+
+Modeling
+This folder contains components that read metadata from ERStudio and ERwin:
+
+UNLOAD ERWIN 3.5.2, UNLOAD ERWIN 4, and UNLOAD ERWIN 7 extract metadata from an ERwin diagram and output records that contain either ERwin metadata or DML record formats.
+
+Reporting
+This folder contains components that read metadata from BusinessObjects and MicroStrategy.
+
+Miscellaneous components
+The miscellaneous components perform a variety of tasks:
+
+BUFFERED COPY regulates the flow of records in a graph by buffering data when the downstream components experience a slowdown.
+
+DOCUMENTATION supplies field lineage for a section of a graph when the technical repository cannot otherwise compute accurate field lineage.
+
+FIND CONNECTED GROUPS calculates the complete set of direct and derived relationships among a set of input key-pairs.
+
+HANDLE ERRORS collects component error output in a graph and passes it to a flow.
+
+HANDLE LOGS collects component log output and passes it to a flow.
+
+LEADING RECORDS copies records from input to output, stopping after the given number of records.
+
+PUBLISH TO PLAN sends each record it receives as a message to a designated subscribe loop in the subscribing plan.
+
+REDEFINE FORMAT copies records from its input to its output without changing the values in the records.
+
+REPLICATE arbitrarily combines all the records it receives into a single flow and writes a copy of that flow to each of its output flows.
+
+RUN PROGRAM runs an executable program.
+
+THROTTLE copies records from its input to its output, limiting the rate at which records are processed.
+
+TRASH ends a flow by accepting all the records in it and discarding them.
+
+Advanced
+The advanced components are rarely used and are designed for specific applications. Contact Ab Initio Support if you need assistance with these components:
+
+ASSIMILATE DATA preprocesses and formats data that is described by non-DML record formats in generic graphs for Express>It.
+
+BEGIN FOLD starts a folded region of a graph.
+
+END FOLD ends a folded region of a graph.
+
+FREE SHARED VARIABLES manages storage associated with a shared-variable collection.
+
+PROCEDURAL TRANSFORM runs code that has been translated to DML from a procedural language, such as COBOL.
+
+REFORMAT S3270 communicates with mainframe applications via 3270 terminal emulation software, in order to perform data reformatting operations.
+
+RUN DMLSCRIPT runs procedural scripts coded in DML (Data Manipulation Language).
+
+SIMULATOR PUBLISH writes data to a request-response message collection or extends an existing collection.
+
+Deprecated
+Deprecated components are not recommended for new graph development but are included for backward compatibility. For information about a component in this folder, right-click the component in this folder and select Help.
+
+Micrograph
+The micrograph components provide the functionality needed to develop and run micrographs:
+
+MICROGRAPH INPUT provides a connection between a micrograph and an input port of the RUN MICROGRAPH component executing the micrograph.
+
+MICROGRAPH OUTPUT provides a connection between a micrograph and an output port of the RUN MICROGRAPH component executing the micrograph.
+
+RUN MICROGRAPH is used in a continuous graph to dynamically load and execute an appropriate micrograph for each unit of work to be processed.
+
+Partitioning components
+There are two types of partitioning components: partition components, which create data partitions, and departition components, which combine multiple flow partitions or multiple straight flows into a single flow:
+
+BROADCAST combines in an arbitrary order all records it receives into a single flow and writes a copy of that flow to each of its output flow partitions.
+
+CONCATENATE appends multiple flow partitions of records one after another.
+
+GATHER combines in an arbitrary order records from multiple flow partitions.
+
+INTERLEAVE combines blocks of records from multiple flow partitions in round-robin fashion.
+
+MERGE combines records from multiple flow partitions that have all been sorted according to the same key specifier, and maintains the sort order.
+
+MULTICAST combines in an arbitrary order all records it receives into a single flow and writes a copy of that flow to each of its output flow partitions using UDP (User Datagram Protocol) multicast.
+
+PARTITION BY EXPRESSION distributes records to its output flow partitions according to a specified DML expression.
+
+PARTITION BY KEY distributes records to its output flow partitions according to key values.
+
+PARTITION BY PERCENTAGE distributes a specified percent of the total number of input records to each output flow.
+
+PARTITION BY RANGE distributes records to its output flow partitions according to the ranges of key values specified for each partition.
+
+PARTITION BY ROUND-ROBIN distributes records evenly to each output flow.
+
+PARTITION WITH LOAD BALANCE distributes records to its output flow partitions, writing more records to the flow partitions that consume records faster.
+
+Sort components
+The sort components sort and merge records, and perform related tasks:
+
+CHECKPOINTED SORT sorts and merges records, inserting a checkpoint between the sorting and merging phases.
+
+FIND SPLITTERS sorts records according to a key specifier, and then finds the ranges of key values that divide the total number of input records approximately evenly into a specified number of partitions.
+
+SAMPLE selects a specified number of records at random from one or more input flows.
+
+SORT sorts and merges records.
+
+SORT WITHIN GROUPS refines the sorting of records already sorted according to one key specifier: it sorts the records within the groups formed by the first sort according to a second key specifier.
+
+SORT WITHIN WINDOW takes data that is mostly sorted and produces a completely sorted flow of data, including records that arrived out of order within a specified window.
+
+Transform components
+The transform components modify or manipulate records by using one or several transform functions. Modifications could include reformatting data, filtering data, or merging separate data streams:
+
+COMBINE restores hierarchies of data flattened by the SPLIT component, creates a single output record by joining multiple input streams, or denormalizes vectors (including nested vectors).
+
+DEDUP separates one specified record in each group of records from the rest of the records in the group.
+
+FILTER BY EXPRESSION filters records according to a specified DML expression.
+
+FUSE combines multiple input flows (perhaps with different record formats) into a single output flow.
+
+JOIN reads data from two or more input ports, combines records with matching keys according to the transform you specify, and sends the transformed records to the output port.
+
+NORMALIZE generates multiple output records from each of its input records.
+
+REFORMAT changes the record format of records by dropping fields, or by using DML expressions to add fields, combine fields, or transform the data in the records.
+
+ROLLUP processes groups of input records that have the same key, generating one output record for each group.
+
+SCAN generates an output record that consists of a running cumulative summary for the group to which the input record belongs, up to and including the current record.
+
+SCAN WITH ROLLUP generates a summary record for each input group.
+
+SPLIT flattens hierarchical data, selects a subset of fields from the data, normalizes vectors (including nested vectors), or retrieves multiple distinct outputs from a single pass through the data.
+
+Related topics
+About transform functions
+
+Advanced
+The advanced components are rarely used and are designed for specific applications. Contact Ab Initio Support if you need assistance with these components:
+
+BUFFER MULTIPLE FLOWS changes the record format of records flowing between from one to 20 pairs of in and out ports by dropping fields, or by using DML expressions to add fields, combine fields, or transform the data in the records.
+
+Translate components
+The translate components read records from, and write records to, non-Ab Initio formats:
+
+META PIVOT splits records by data fields (columns), converting each input record into a series of separate output records.
+
+READ NESTED reads and parses a flow of hierarchically nested name-value tag records in which the values of the data in each record depend on their associated tags.
+
+READ NESTED SEQUENCE reads and parses strings containing arbitrarily nested hierarchies of tag-value pairs.
+
+READ RAW parses raw data through a procedural interface.
+
+READ SEPARATED VALUES reads comma-separated values, tab-separated values, and like data, and supports a variety of quoting and escaping conventions.
+
+READ TAGGED VALUES reads a flow of records that are grouped sequentially.
+
+WRITE NESTED SEQUENCE writes a length-prefixed string or a series of delimited strings in a sequence determined by its input record format, which is usually generated by another graph or application.
+
+WRITE SEPARATED VALUES inputs a flow of structured records with string fields (only), and writes each one as a delimited character stream to its out port.
+
+ASN.1
+The ASN.1 components work with data in ASN.1 format:
+
+EXTRACT ASN.1 MESSAGE reads blocks of ASN.1 BER data, gathers the data until an end of message is encountered, and then generates an output record.
+
+READ ASN.1 TRANSFORM translates ASN.1 records into DML records.
+
+WRITE ASN.1 TRANSFORM translates DML-described input records into ASN.1 records.
+
+Avro
+The Avro components implement the Apache Avro specification:
+
+READ AVRO parses the Apache Avro specification for object container files.
+
+WRITE AVRO writes Apache Avro specification headers and data blocks.
+
+Compress
+The Compress components compress data or expand compressed data:
+
+DEFLATE reduces the volume of data in a flow.
+
+INFLATE reverses the effects of DEFLATE.
+
+Encrypt
+AES DECRYPT decrypts data that was encrypted by the AES ENCRYPT component.
+
+AES ENCRYPT encrypts data to be written to disk.
+
+JSON
+EXTRACT JSON MESSAGE reads blocks of JavaScript Object Notation (JSON) data, gathers the data until the end of a JSON message is reached, and then generates an output record.
+
+READ JSON parses JSON tag-value data into DML records.
+
+WRITE JSON creates JSON tag-value data from input DML records.
+
+Validate components
+The validate components test, debug, and check records, and produce data for testing graphs:
+
+CREATE DATA produces a series of one or more output records.
+
+DYNAMIC COMPARE RECORDS compares data from two input flows using either a join method or a fuse method.
+
+GENERATE RANDOM BYTES generates a specified number of records, each consisting of a specified number of random bytes.
+
+REPAIR INPUT attempts to correct malformed records.
+
+VALIDATE RECORDS separates valid records from invalid records.
+
+Test
+The Test graph interfaces test, validate, and compare data in Ab Initio applications as part of graph unit tests or other custom tests:
+
+AGGREGATE VERIFICATIONS gathers the results of one or more individual test verifications and writes the top-level test result to the Ab Initio test result directory.
+
+COMPARE AND WRITE RESULT compares two sets of data records using the baseline and input ports and writes the result to the Ab Initio test result directory.
+
+COMPARE RECORDS FOR TESTING compares data from two input flows (baseline and input).
+
+COMPARISON PROBE is a graph interface used to create a comparison test probe — a test annotation that compares the data on the flow with the baseline data and reports any difference.
+
+VALIDATION PROBE is a graph interface used to create a validation test probe — a special test that validates the format of the incoming records in a graph unit test.
+
+WRITE COMPARISON RESULT takes the output of the COMPARE RECORDS FOR TESTING component and writes that output to the Ab Initio test result directory.
+
+WRITE SNAPSHOT FILE captures baseline and input test data and copies it to a test data snapshot.
+
+WRITE TEST RESULT writes the result of a single test (specified as an input data record) to the Ab Initio test result directory.
+
+WRITE TEST RESULT FROM PARAMETERS writes the result of a single test (specified as parameters) to the Ab Initio test result directory.
+
+WRITE VERIFICATION RESULT writes a test verification result to the Ab Initio test result directory.
+
+XML components
+The XML components translate data between XML and DML and validate XML:
+
+VALIDATE XML TRANSFORM separates records containing valid XML from records containing invalid XML.
+
+XML COMBINE translates DML-described records from one or more inputs and into XML output documents.
+
+XML REFORMAT reformats records that have fields that might hold XML documents.
+
+XML SPLIT reads, normalizes, and filters hierarchical XML data, translating it into flattened DML-described records.
+
+XML TO JSON translates non-streaming XML data into JSON, without first converting it to DML.
+
+Core components overview
+The Organizer contains all the parts used to assemble Ab Initio graphs. A small group of these parts forms a core subset of frequently used components.
+
+This core subset of components can be divided into smaller groups based on their unique functions. These groups and their respective core components are listed below:
+
+Continuous components
+Let you create graphs that produce usable output while the graph runs continuously. They include the following core component, which is located in the Continuous folder of the Organizer:
+
+CONTINUOUS UPDATE TABLE modifies database tables by executing embedded SQL UPDATE, INSERT, MERGE, and DELETE statements.
+
+Database components
+Provide an interface between graphs and the major databases. They include the following core component, which is located in the Database folder of the Organizer:
+
+UPDATE TABLE executes UPDATE, INSERT, MERGE, and DELETE statements in embedded SQL format to modify a table in a database, and writes status information to the log port.
+
+Dataset components
+Provide read and write access to persistent data. They include the following core components, which are located in the Datasets folder of the Organizer:
+
+INPUT FILE represents records read as input to a graph from various data sources. This component can be used only in batch graphs.
+
+INPUT TABLE unloads records from a database into a graph, letting you specify the source that selects records from one or more tables. This component can be used only in batch graphs.
+
+LOOKUP FILE represents various data sources and makes graph processing more efficient.
+
+OUTPUT FILE represents records written as output from a graph into various data targets. This component can be used only in batch graphs.
+
+OUTPUT TABLE loads records from a graph into a database, letting you specify the destination that inserts records into one or more tables. This component can be used only in batch graphs.
+
+Miscellaneous components
+Provide basic “plumbing” parts for graphs. They include the following core components, which are in the Miscellaneous folder of the Organizer:
+
+REPLICATE arbitrarily combines all the records it receives into a single flow and writes a copy of that flow to each of its output flows.
+
+TRASH ends a flow by accepting all the records in it and discarding them.
+
+Partitioning and departitioning components
+Affect the parallelism of data, sending records to different partitions or receiving data from different partitions. They include the following core components, which are in the Partitioning folder of the Organizer:
+
+GATHER combines records in an arbitrary order from multiple flow partitions.
+
+MERGE combines records from multiple flow partitions that have all been sorted according to the same key specifier, and maintains the sort order.
+
+PARTITION BY KEY distributes records to its output flow partitions according to key values.
+
+PARTITION BY ROUND-ROBIN distributes records evenly to each output flow.
+
+Sorting components
+Change the order of records in a flow or determine which flow a given record traverses, but do not alter the contents of individual records. They include the following core components, which are in the Sort folder of the Organizer:
+
+SORT sorts and merges records.
+
+SORT WITHIN GROUPS sorts the records within the groups formed by the first sort according to a second key specifier.
+
+Transforming components
+Affect the contents of records. They include the following core components, which are in the Transform folder of the Organizer:
+
+FILTER BY EXPRESSION filters records according to a specified DML expression.
+
+JOIN performs inner, outer, and semi-joins on multiple flows of records.
+
+NORMALIZE generates multiple output records from each input record.
+
+REFORMAT changes the record format of records by dropping fields, or by using DML expressions to add fields, combine fields, or transform the data in the records.
+
+ROLLUP generates records that summarize groups of records.
+
+SCAN generates a series of cumulative summary records — such as successive year-to-date totals — for groups of records.
+
+Validate components
+Test, debug, and check records, and produce data for testing graphs. They include the following core component, which is in the Validate folder of the Organizer:
+
+CREATE DATA produces a series of output records.
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>CG_PUB_UTIL dependency and lineage explorer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,Helvetica,Arial,sans-serif;font-size:13px;color:#222;background:#f6f7f9;height:100vh;display:flex;flex-direction:column}
+header{padding:10px 16px;background:#fff;border-bottom:1px solid #ddd}
+h1{font-size:17px;margin:0 0 6px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select,input{font:inherit;padding:5px 9px;border:1px solid #bbb;border-radius:5px;background:#fff;cursor:pointer}
+input[type=text]{width:420px;cursor:text}
+button.tab{border-radius:5px 5px 0 0}button.tab.on{background:#1f4e79;color:#fff;border-color:#1f4e79}
+button:hover{background:#eef3f8}button.tab.on:hover{background:#1f4e79}
+main{flex:1;display:flex;min-height:0}
+#canvas{flex:1;position:relative;overflow:hidden;background:#fff;cursor:grab}
+#canvas.drag{cursor:grabbing}
+svg{width:100%;height:100%;display:block}
+#side{width:400px;border-left:1px solid #ddd;background:#fff;overflow:auto;padding:12px}
+#side h2{font-size:14px;margin:0 0 4px;word-break:break-all}
+.pill{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;border:1px solid #aaa;margin-right:4px}
+.miss{color:#c00;border-color:#c00}
+.list{margin:6px 0 12px}.row{display:flex;gap:6px;align-items:center;padding:3px 0;border-bottom:1px solid #f0f0f0}
+.row .rel{font-size:11px;color:#666;min-width:80px}.row .nm{flex:1;word-break:break-all}.row a{color:#1f4e79;cursor:pointer;font-size:12px;text-decoration:underline}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:11px;margin-top:6px}.legend span{display:inline-flex;align-items:center;gap:4px}
+.legend i{width:14px;height:10px;border:1px solid #888;display:inline-block}
+.info{color:#555;font-size:12px}
+g.node{cursor:pointer}g.node:hover rect{stroke-width:2.5}
+</style></head><body>
+<header>
+<h1>CG_PUB_UTIL - interactive dependency and lineage explorer</h1>
+<div class="bar">
+<button class="tab on" id="tdep">Object dependencies</button><button class="tab" id="tlin">Dataset lineage (126 producer-consumer pairs)</button>
+<span style="width:16px"></span>
+<select id="kind"></select>
+<input type="text" id="search" list="opts" placeholder="Type to search an object, then press Enter">
+<datalist id="opts"></datalist>
+<button id="expall">Expand one more level</button><button id="reset">Reset</button><button id="fit">Fit to screen</button>
+<label id="kshl"><input type="checkbox" id="ksh"> Show deployed .ksh</label>
+</div>
+<div class="legend" id="legend"></div>
+<div class="info" id="info"></div>
+</header>
+<main><div id="canvas"><svg id="svg"><defs>
+<marker id="arr" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#777"/></marker>
+<marker id="arrd" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#bbb"/></marker>
+</defs><g id="vp"></g></svg></div><div id="side"></div></main>
+<script>
+const DATA = __DATA__;
+const KIND={plan:"Plan",pset:"Pset",graph:"Graph",xfr:"XFR",dml:"DML",dbc:"DBC",ksh:"Script (.ksh)",appconf:"App config",apptempl:"App template",ruleset:"Ruleset",mgi:"MGI",external:"Outside sandbox / runtime",dataset:"Shared file"};
+const COL={plan:"#f4b183",pset:"#ffe699",graph:"#9dc3e6",xfr:"#a9d18e",dml:"#d5c4ef",dbc:"#f8cbad",ksh:"#d9d9d9",appconf:"#b4c7e7",apptempl:"#8faadc",ruleset:"#c6e0b4",mgi:"#eeeeee",external:"#f2f2f2",dataset:"#ffffff"};
+const ORDER=["appconf","apptempl","plan","pset","graph","ruleset","xfr","dml","dbc","ksh","mgi","dataset","external"];
+const base=p=>{if(p.startsWith("$")||p.startsWith("runtime")||p.includes("..."))return p;const q=p.replace(/^file: /,"").split("/").filter(Boolean);return q[q.length-1]||p};
+function prep(g){const m=new Map();g.edges.forEach(([s,d,r])=>{const k=s+"\u0000"+d;const e=m.get(k);if(e){if(!e[2].split(", ").includes(r))e[2]+=", "+r}else m.set(k,[s,d,r])});
+ g.edges=[...m.values()];g.byId={};g.nodes.forEach(n=>g.byId[n.id]=n);g.out={};g.inc={};
+ g.edges.forEach(([s,d,r])=>{(g.out[s]=g.out[s]||[]).push({id:d,r});(g.inc[d]=g.inc[d]||[]).push({id:s,r})});
+ g.deg=id=>(g.out[id]||[]).length+(g.inc[id]||[]).length;return g}
+const G={dep:prep(DATA.dep),lin:prep(DATA.lin)};
+const topNode=(g,k)=>g.nodes.filter(n=>n.k===k).sort((a,b)=>g.deg(b.id)-g.deg(a.id))[0].id;
+const S={tab:"dep",dep:{root:topNode(G.dep,"plan"),exp:[],picked:null},lin:{root:topNode(G.lin,"dataset"),exp:[],picked:null},ksh:false,kind:"all",tx:20,ty:20,sc:1};
+S.dep.exp=[S.dep.root];S.lin.exp=[S.lin.root];
+const $=id=>document.getElementById(id);
+function cur(){return S[S.tab]} function g(){return G[S.tab]}
+function hidden(id){const st=cur();return S.tab==="dep"&&!S.ksh&&g().byId[id].k==="ksh"&&id!==st.root}
+function compute(){const st=cur(),gr=g();const lvl=new Map([[st.root,0]]);let changed=true;
+ while(changed){changed=false;for(const e of st.exp){if(!lvl.has(e))continue;const L=lvl.get(e);
+  for(const x of gr.out[e]||[])if(!hidden(x.id)&&!lvl.has(x.id)){lvl.set(x.id,L+1);changed=true}
+  for(const x of gr.inc[e]||[])if(!hidden(x.id)&&!lvl.has(x.id)){lvl.set(x.id,L-1);changed=true}}}
+ return lvl}
+const NW=250,NH=40,CW=340,RH=54;
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function trunc(s,n){return s.length>n?s.slice(0,n-1)+"\u2026":s}
+let POS={};
+function draw(){const st=cur(),gr=g();const lvl=compute();const exp=new Set(st.exp);
+ const cols={};for(const [id,L] of lvl)(cols[L]=cols[L]||[]).push(id);
+ const Ls=Object.keys(cols).map(Number).sort((a,b)=>a-b);POS={};
+ const maxRows=Math.max(...Ls.map(L=>cols[L].length));
+ Ls.forEach((L,ci)=>{const ids=cols[L].sort((a,b)=>ORDER.indexOf(gr.byId[a].k)-ORDER.indexOf(gr.byId[b].k)||a.localeCompare(b));
+  const off=(maxRows-ids.length)*RH/2;ids.forEach((id,i)=>POS[id]={x:ci*CW,y:off+i*RH})});
+ let h="";let ecount=0;
+ for(const [s,d,r] of gr.edges){if(!POS[s]||!POS[d])continue;ecount++;const a=POS[s],b=POS[d];
+  const dim=["missing","external","dynamic"].includes(gr.byId[d].st);
+  let x1=a.x+NW,y1=a.y+NH/2,x2=b.x,y2=b.y+NH/2;
+  if(b.x<=a.x){x1=a.x;x2=b.x+NW;if(b.x===a.x){x1=a.x+NW;x2=b.x+NW}}
+  const dx=Math.max(60,Math.abs(x2-x1)/2)*(x2>=x1?1:-1);const c2=b.x===a.x?x1+80:x2-dx,c1=b.x===a.x?x1+80:x1+dx;
+  h+=`<path d="M${x1},${y1}C${c1},${y1} ${c2},${y2} ${x2},${y2}" fill="none" stroke="${dim?"#bbb":"#777"}" stroke-width="1.2" ${dim?'stroke-dasharray="5,4"':""} marker-end="url(#${dim?"arrd":"arr"})"><title>${esc(base(s))} ${esc(r)} ${esc(base(d))}</title></path>`;
+  const mx=(x1+x2)/2,my=(y1+y2)/2;h+=`<text x="${mx}" y="${my-3}" font-size="9" fill="#888" text-anchor="middle">${esc(trunc(r,28))}</text>`}
+ for(const id in POS){const n=gr.byId[id],p=POS[id];const more=[...(gr.out[id]||[]),...(gr.inc[id]||[])].filter(x=>!hidden(x.id)&&!POS[x.id]).length;
+  const miss=n.st==="missing";const sub=(miss?"MISSING - ":"")+(exp.has(id)?"expanded (click to collapse)":more?`+${more} hidden - click to expand`:"no more links");
+  h+=`<g class="node" data-id="${esc(id)}" transform="translate(${p.x},${p.y})"><title>${esc(id)}</title>
+   <rect width="${NW}" height="${NH}" rx="6" fill="${COL[n.k]||"#eee"}" stroke="${miss?"#c00":id===st.picked?"#000":"#666"}" stroke-width="${miss||id===st.picked?2.5:1}" ${n.k==="external"?'stroke-dasharray="4,3"':""}/>
+   <text x="8" y="16" font-size="12" font-weight="600">${esc(trunc(base(id),34))}</text>
+   <text x="8" y="31" font-size="10" fill="${miss?"#c00":"#555"}">${esc(KIND[n.k]||n.k)} \u00b7 ${esc(sub)}</text>
+   ${more&&!exp.has(id)?`<circle cx="${NW-12}" cy="${NH/2}" r="8" fill="#1f4e79"/><text x="${NW-12}" y="${NH/2+4}" font-size="12" fill="#fff" text-anchor="middle">+</text>`:""}
+   ${exp.has(id)?`<circle cx="${NW-12}" cy="${NH/2}" r="8" fill="#888"/><text x="${NW-12}" y="${NH/2+4}" font-size="12" fill="#fff" text-anchor="middle">\u2212</text>`:""}</g>`}
+ $("vp").innerHTML=h;apply();
+ $("info").textContent=`${Object.keys(POS).length} objects and ${ecount} links shown (of ${gr.nodes.length} objects / ${gr.edges.length} links). Click a node to expand / collapse it. Drag to pan, mouse wheel to zoom. Dashed = outside sandbox, missing or runtime-built.`;
+ side()}
+function apply(){$("vp").setAttribute("transform",`translate(${S.tx},${S.ty}) scale(${S.sc})`)}
+function fit(){const ids=Object.keys(POS);if(!ids.length)return;const xs=ids.map(i=>POS[i].x),ys=ids.map(i=>POS[i].y);
+ const w=Math.max(...xs)-Math.min(...xs)+NW+80,hh=Math.max(...ys)-Math.min(...ys)+NH+80;const r=$("canvas").getBoundingClientRect();
+ S.sc=Math.min(1.4,r.width/w,r.height/hh);S.tx=(r.width-w*S.sc)/2-Math.min(...xs)*S.sc+40*S.sc;S.ty=(r.height-hh*S.sc)/2-Math.min(...ys)*S.sc+40*S.sc;apply()}
+function rows(list,title){const gr=g();let h=`<b>${title} (${list.length})</b><div class="list">`;if(!list.length)h+=`<div class="info">None</div>`;
+ for(const x of list){const n=gr.byId[x.id];h+=`<div class="row"><span class="rel">${esc(x.r)}</span><span class="nm ${n.st==="missing"?"miss":""}">${esc(x.id.replace(/^file: /,""))}</span><a data-focus="${esc(x.id)}">focus</a></div>`}return h+"</div>"}
+function side(){const st=cur(),gr=g();const id=st.picked||st.root,n=gr.byId[id];
+ let h=`<h2>${esc(id.replace(/^file: /,""))}</h2><span class="pill">${esc(KIND[n.k]||n.k)}</span>`;
+ if(n.st==="missing")h+=`<span class="pill miss">Missing from sandbox</span>`;if(n.st==="external")h+=`<span class="pill">Outside sandbox</span>`;if(n.st==="dynamic")h+=`<span class="pill">Built at runtime</span>`;
+ h+=` <a data-focus="${esc(id)}" style="color:#1f4e79;cursor:pointer;text-decoration:underline;font-size:12px">make this the start object</a><br><br>`;
+ if(n.refs&&n.refs.length)h+=`<b>Actual references</b><div class="list info">${n.refs.map(esc).join("<br>")}</div>`;
+ const lin=S.tab==="lin";h+=rows(gr.out[id]||[],lin?"Downstream (read by / writes)":"Uses")+rows(gr.inc[id]||[],lin?"Upstream (written by / reads)":"Used by");
+ $("side").innerHTML=h}
+function focus(id){const st=cur();st.root=id;st.exp=[id];st.picked=id;draw();fit();$("search").value=""}
+function toggle(id){const st=cur();st.picked=id;const i=st.exp.indexOf(id);if(i>=0)st.exp.splice(i,1);else st.exp.push(id);draw()}
+function fillOpts(){const gr=g();const ks=ORDER.filter(k=>gr.nodes.some(n=>n.k===k));
+ $("kind").innerHTML=`<option value="all">All types</option>`+ks.map(k=>`<option value="${k}" ${S.kind===k?"selected":""}>${KIND[k]}</option>`).join("");
+ $("opts").innerHTML=gr.nodes.filter(n=>S.kind==="all"||n.k===S.kind).map(n=>n.id).sort().map(i=>`<option value="${esc(i)}">`).join("");
+ $("legend").innerHTML=ks.map(k=>`<span><i style="background:${COL[k]}"></i>${KIND[k]}</span>`).join("")+`<span><i style="border:2px solid #c00"></i>Missing</span>`;
+ $("kshl").style.display=S.tab==="dep"?"":"none"}
+function setTab(t){S.tab=t;S.kind="all";$("tdep").classList.toggle("on",t==="dep");$("tlin").classList.toggle("on",t==="lin");fillOpts();draw();fit()}
+$("tdep").onclick=()=>setTab("dep");$("tlin").onclick=()=>setTab("lin");
+$("kind").onchange=e=>{S.kind=e.target.value;fillOpts()};
+$("search").onkeydown=e=>{if(e.key==="Enter"){const v=e.target.value.trim();const gr=g();
+ const hit=gr.byId[v]?v:(gr.nodes.find(n=>n.id.toLowerCase().includes(v.toLowerCase())&&(S.kind==="all"||n.k===S.kind))||{}).id;if(hit)focus(hit);else alert("No object matches: "+v)}};
+$("search").onchange=e=>{if(g().byId[e.target.value])focus(e.target.value)};
+$("expall").onclick=()=>{const st=cur();for(const id in POS)if(!st.exp.includes(id))st.exp.push(id);draw();fit()};
+$("reset").onclick=()=>focus(cur().root);$("fit").onclick=fit;
+$("ksh").onchange=e=>{S.ksh=e.target.checked;draw()};
+$("side").onclick=e=>{const f=e.target.getAttribute("data-focus");if(f)focus(f)};
+const cv=$("canvas");let drag=null,moved=false;
+cv.onmousedown=e=>{drag={x:e.clientX,y:e.clientY,tx:S.tx,ty:S.ty};moved=false;cv.classList.add("drag")};
+window.onmousemove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)moved=true;S.tx=drag.tx+dx;S.ty=drag.ty+dy;apply()};
+window.onmouseup=e=>{cv.classList.remove("drag");if(drag&&!moved){const nd=e.target.closest&&e.target.closest("g.node");if(nd)toggle(nd.getAttribute("data-id"))}drag=null};
+cv.onwheel=e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;const f=e.deltaY<0?1.15:1/1.15;
+ S.tx=mx-(mx-S.tx)*f;S.ty=my-(my-S.ty)*f;S.sc*=f;apply()};
+window.onresize=fit;
+fillOpts();draw();fit();
+</script></body></html>
