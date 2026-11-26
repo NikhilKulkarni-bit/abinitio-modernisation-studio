@@ -1,0 +1,7 @@
+streamlit>=1.50,<2
+pandas>=2.0
+pyarrow>=14
+openpyxl>=3.1
+PyYAML>=6.0
+networkx>=3.0
+pyspark>=3.3,<4    # only needed for "Run converted process"; analysis/conversion work without it

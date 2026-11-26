@@ -1,0 +1,11 @@
+services:
+  studio:
+    build: .
+    ports: ["8501:8501"]
+    volumes: ["./work:/work"]
+    environment:
+      - STUDIO_KB_URL=${STUDIO_KB_URL:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - AZURE_OPENAI_ENDPOINT=${AZURE_OPENAI_ENDPOINT:-}
+      - AZURE_OPENAI_API_KEY=${AZURE_OPENAI_API_KEY:-}
+      - AZURE_OPENAI_DEPLOYMENT=${AZURE_OPENAI_DEPLOYMENT:-}
